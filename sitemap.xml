@@ -5,45 +5,48 @@
       xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
             http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
 <url>
-  <loc>https://prathameshnium.github.io/projects.html</loc>
-  <lastmod>2026-09-29T00:00:00+00:00</lastmod>
+  <loc>https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/</loc>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>1.00</priority>
 </url>
 <url>
+  <loc>https://prathameshnium.github.io/projects.html</loc>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
+  <priority>0.95</priority>
+</url>
+<url>
+  <loc>https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/</loc>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
+  <priority>0.80</priority>
+</url>
+<url>
   <loc>https://prathameshnium.github.io/Kusanagi-AI/</loc>
-  <lastmod>2025-11-16T21:37:04+00:00</lastmod>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>0.80</priority>
 </url>
 <url>
   <loc>https://prathameshnium.github.io/TupperTransformer/</loc>
-  <lastmod>2025-11-16T21:14:51+00:00</lastmod>
-  <priority>0.80</priority>
-</url>
-<url>
-  <loc>https://prathameshnium.github.io/ITMS-Hardware/</loc>
-  <lastmod>2026-09-29T00:00:00+00:00</lastmod>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>0.80</priority>
 </url>
 <url>
   <loc>https://prathameshnium.github.io/Kusanagi-AI/web_apps/OneTail_Web_Chatapp.html</loc>
-  <lastmod>2025-11-16T21:37:04+00:00</lastmod>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>0.64</priority>
 </url>
 <url>
   <loc>https://prathameshnium.github.io/Kusanagi-AI/web_apps/Orochimaru_Web_Research_Assistent.html</loc>
-  <lastmod>2025-11-16T21:37:04+00:00</lastmod>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>0.64</priority>
 </url>
 <url>
   <loc>https://prathameshnium.github.io/Kusanagi-AI/web_apps/Neji_Search.html</loc>
-  <lastmod>2025-11-16T21:37:04+00:00</lastmod>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>0.64</priority>
 </url>
 <url>
   <loc>https://prathameshnium.github.io/Kusanagi-AI/web_apps/Visualize_AI_Web.html</loc>
-  <lastmod>2025-11-16T21:37:04+00:00</lastmod>
+  <lastmod>2026-12-06T00:00:00+00:00</lastmod>
   <priority>0.64</priority>
 </url>
-
-
 </urlset>

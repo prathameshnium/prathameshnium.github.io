@@ -1,17 +1,41 @@
 # prathameshnium.github.io
 
-Source code for my homepage, live at:
-**[https://prathameshnium.github.io/](https://prathameshnium.github.io/)**
+Source code for my GitHub Pages root site and interactive project portfolio:
 
-It links to my projects, repositories and live demos.
+- **Academic Portfolio (root redirect):** **[https://prathameshnium.github.io/](https://prathameshnium.github.io/)**
+- **Interactive Project Portfolio:** **[https://prathameshnium.github.io/projects.html](https://prathameshnium.github.io/projects.html)**
 
-The site is plain HTML, CSS and JavaScript with no framework and no build step:
+It links to my open-source research software, hardware, formal verification work, repositories, and live demos.
 
-- `index.html` is the page.
-- `assets/style.css` holds the styles, with dark and light themes.
-- `assets/main.js` holds the interactions: the spin-field hero, project filters, citation copy buttons, the Tupper's formula demo and live GitHub stats.
+## Repository Layout
 
-To preview locally, run `python -m http.server` in this folder and open http://localhost:8000.
+Plain HTML, CSS, and JavaScript with no framework and no build step:
+
+- `index.html` — Root redirect to the [Academic Portfolio](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/) (via `assets/redirect.js` and `<meta http-equiv="refresh">`).
+- `projects.html` — Interactive project portfolio page with strict CSP (`script-src 'self'`), structured JSON-LD metadata, and `llms.txt` discovery links.
+- `assets/theme-init.js` — External pre-paint theme initializer (prevents light/dark flash without inline scripts).
+- `assets/redirect.js` — External redirect helper for `index.html`.
+- `assets/style.css` — Dark/light themes, layout, and GPU-friendly transitions.
+- `assets/main.js` — Spin-field hero canvas, project filters, citation copy tabs, Tupper's formula mini-demo, `Copy for AI` (`llms.txt`) button, and lazy-loaded GitHub stats.
+- `robots.txt`, `sitemap.xml`, `llms.txt` — Crawler policy, sitemap, and LLM-readable root index.
+- `tests/test_site.py` — Zero-dependency Python `unittest` verification suite.
+- `.github/workflows/deploy.yml` — Automated test and GitHub Pages deployment workflow.
+
+## Local Preview & Tests
+
+Run the automated test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Preview locally:
+
+```bash
+python -m http.server 8000
+```
+
+Then open `http://localhost:8000/projects.html`.
 
 ## Showing, Not Just Telling
 

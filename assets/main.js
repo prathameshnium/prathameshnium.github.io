@@ -3,8 +3,10 @@
 
     var $ = function (s, el) { return (el || document).querySelector(s); };
     var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
-    var reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+    var reduceMotion = motionQuery.matches;
     var GH_USER = 'prathameshnium';
+    var CACHE_TTL_MS = 15 * 60 * 1000;
 
     /* ---------- toast + clipboard ---------- */
     var toastEl = $('#toast');
@@ -13,10 +15,10 @@
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2000);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
     }
 
-    function copyText(text, okMsg) {
+    function copyTextAsync(text) {
         function fallback() {
             var ta = document.createElement('textarea');
             ta.value = text;
@@ -27,13 +29,18 @@
             var ok = false;
             try { ok = document.execCommand('copy'); } catch (e) {}
             document.body.removeChild(ta);
-            toast(ok ? okMsg : 'Copy failed');
+            return ok;
         }
         if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(text).then(function () { toast(okMsg); }, fallback);
-        } else {
-            fallback();
+            return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return fallback(); });
         }
+        return Promise.resolve(fallback());
+    }
+
+    function copyText(text, okMsg) {
+        copyTextAsync(text).then(function (ok) {
+            toast(ok ? okMsg : 'Copy failed');
+        });
     }
 
     /* ---------- theme ---------- */
@@ -50,7 +57,52 @@
         applyTheme(root.dataset.theme === 'light' ? 'dark' : 'light', true);
     });
 
-    /* ---------- nav: mobile menu, scroll progress, active link ---------- */
+    /* ---------- copy for AI (llms.txt) ---------- */
+    (function () {
+        var btn = $('#copy-ai');
+        if (!btn) return;
+        var llmsUrl = btn.dataset.llmsUrl || 'https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms.txt';
+        var cacheKey = 'llms-txt-cache';
+        var memoryCache = null;
+
+        function getLlmsText() {
+            if (memoryCache) return Promise.resolve(memoryCache);
+            try {
+                var hit = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+                if (hit && Date.now() - hit.at < CACHE_TTL_MS && typeof hit.data === 'string') {
+                    memoryCache = hit.data;
+                    return Promise.resolve(memoryCache);
+                }
+            } catch (e) {}
+            return fetch(llmsUrl).then(function (r) {
+                if (!r.ok) throw new Error(r.status);
+                return r.text();
+            }).then(function (text) {
+                memoryCache = text;
+                try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data: text })); } catch (e) {}
+                return text;
+            });
+        }
+
+        function openFallback() {
+            window.open(llmsUrl, '_blank', 'noopener,noreferrer');
+            toast('Opened llms.txt');
+        }
+
+        btn.addEventListener('click', function () {
+            getLlmsText().then(function (text) {
+                return copyTextAsync(text).then(function (ok) {
+                    if (ok) {
+                        toast('Copied llms.txt for AI');
+                    } else {
+                        openFallback();
+                    }
+                });
+            }).catch(openFallback);
+        });
+    })();
+
+    /* ---------- nav: mobile menu, zero-reflow scroll progress, active link ---------- */
     var nav = $('#nav');
     var menuBtn = $('#menu-btn');
     function setMenu(open) {
@@ -63,17 +115,32 @@
 
     var progress = $('#progress');
     var toTop = $('#to-top');
+    var maxScroll = 0;
     var ticking = false;
+
+    function updateMaxScroll() {
+        maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    }
+
     function onScroll() {
-        var max = document.documentElement.scrollHeight - innerHeight;
-        progress.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
-        toTop.classList.toggle('show', scrollY > 600);
+        var y = window.scrollY;
+        progress.style.transform = 'scaleX(' + (maxScroll > 0 ? Math.min(y / maxScroll, 1) : 0) + ')';
+        toTop.classList.toggle('show', y > 600);
         ticking = false;
     }
-    addEventListener('scroll', function () {
+
+    function scheduleScroll() {
         if (!ticking) { ticking = true; requestAnimationFrame(onScroll); }
-    }, { passive: true });
+    }
+
+    updateMaxScroll();
     onScroll();
+    addEventListener('scroll', scheduleScroll, { passive: true });
+    addEventListener('resize', function () { updateMaxScroll(); scheduleScroll(); }, { passive: true });
+    addEventListener('load', function () { updateMaxScroll(); scheduleScroll(); });
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(function () { updateMaxScroll(); scheduleScroll(); }).observe(document.documentElement);
+    }
     toTop.addEventListener('click', function () { scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); });
 
     if ('IntersectionObserver' in window) {
@@ -91,8 +158,16 @@
             entries.forEach(function (en) {
                 if (en.isIntersecting) { en.target.classList.add('in'); reveal.unobserve(en.target); }
             });
-        }, { threshold: 0.12 });
-        $$('.reveal').forEach(function (el) { reveal.observe(el); });
+        }, { threshold: 0.08 });
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        $$('.reveal').forEach(function (el) {
+            var rect = el.getBoundingClientRect();
+            if (rect.top < vh && rect.bottom > 0) {
+                el.classList.add('in');
+            } else {
+                reveal.observe(el);
+            }
+        });
     } else {
         $$('.reveal').forEach(function (el) { el.classList.add('in'); });
     }
@@ -109,7 +184,7 @@
         var words = ['lab automation', 'instrument control', 'cryogenic transport measurements', 'data analysis', 'local AI tools'];
         var w = 0, i = words[0].length, deleting = true;
         function tick() {
-            var word = words[w];
+            if (reduceMotion) { el.textContent = words[0]; return; }
             if (deleting) {
                 i--;
                 if (i <= 0) { deleting = false; w = (w + 1) % words.length; i = 0; }
@@ -117,7 +192,7 @@
                 i++;
                 if (i >= words[w].length) { deleting = true; el.textContent = words[w]; return setTimeout(tick, 2200); }
             }
-            el.textContent = words[w].slice(0, i) || ' ';
+            el.textContent = words[w].slice(0, i) || '\u00a0';
             setTimeout(tick, deleting ? 35 : 70);
         }
         setTimeout(tick, 2200);
@@ -133,7 +208,7 @@
         var GAP = 34, LEN = 11;
         var W = 0, H = 0, cells = [], pulses = [];
         var mouse = null, T = +tempIn.value / 100, t = 0, last = 0;
-        var color = '#f6ad55', running = false, visible = true;
+        var color = '#f6ad55', running = false, visible = true, rafId = 0;
 
         function readColor() { color = getComputedStyle(root).getPropertyValue('--accent').trim() || color; }
         readColor();
@@ -148,8 +223,8 @@
             // Keep spins faint wherever text sits, so the copy stays readable.
             var hr = hero.getBoundingClientRect();
             var boxes = $$('.avatar, h1, .role, .lede, .contact, .chip, .tempbox', hero).map(function (el) {
-                var r = el.getBoundingClientRect();
-                return { l: r.left - hr.left, r: r.right - hr.left, t: r.top - hr.top, b: r.bottom - hr.top };
+                var b = el.getBoundingClientRect();
+                return { l: b.left - hr.left, r: b.right - hr.left, t: b.top - hr.top, b: b.bottom - hr.top };
             });
             var FADE = 70;
             cells = [];
@@ -209,13 +284,21 @@
             t += Math.min((now - last) / 1000, 0.05);
             last = now;
             draw();
-            requestAnimationFrame(frame);
+            rafId = requestAnimationFrame(frame);
         }
         function start() {
             if (running || reduceMotion || !visible || document.hidden) return;
-            running = true; last = performance.now(); requestAnimationFrame(frame);
+            running = true;
+            last = performance.now();
+            rafId = requestAnimationFrame(frame);
         }
-        function stop() { running = false; }
+        function stop() {
+            running = false;
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = 0;
+            }
+        }
 
         function label() {
             var phase = T < 0.4 ? 'ordered' : T < 0.6 ? 'near the critical point' : 'disordered';
@@ -234,14 +317,20 @@
         });
         function kick(pt) { pulses.push({ x: pt.x, y: pt.y, t0: t, r: 0 }); if (!running) { t += 0.4; draw(); } }
 
-        addEventListener('resize', function () { build(); if (!running) draw(); });
+        addEventListener('resize', function () { build(); if (!running) draw(); }, { passive: true });
         addEventListener('load', function () { build(); if (!running) draw(); });
         document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+        if (motionQuery.addEventListener) {
+            motionQuery.addEventListener('change', function (e) {
+                reduceMotion = e.matches;
+                if (reduceMotion) { stop(); draw(); } else { start(); }
+            });
+        }
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(function (es) {
-                visible = es[0].isIntersecting;
+                visible = es[es.length - 1].isIntersecting;
                 visible ? start() : stop();
-            }).observe(hero);
+            }, { threshold: 0 }).observe(hero);
         }
 
         build(); label(); draw(); start();
@@ -373,21 +462,23 @@
         update();
     })();
 
-    /* ---------- live GitHub activity ---------- */
+    /* ---------- live GitHub activity (lazy-loaded + 15-minute sessionStorage cache) ---------- */
     (function () {
+        var section = $('#activity');
         var body = $('#activity-body');
         var status = $('#activity-status');
+        var loaded = false;
         var colors = {
             Python: '#3572A5', JavaScript: '#f1e05a', HTML: '#e34c26', CSS: '#7b5ea7', TeX: '#3D6117',
             'Jupyter Notebook': '#DA5B0B', MATLAB: '#e16737', Shell: '#89e051', TypeScript: '#3178c6',
-            C: '#8b949e', 'C++': '#f34b7d', Batchfile: '#C1F12E', PowerShell: '#5391FE'
+            C: '#8b949e', 'C++': '#f34b7d', Batchfile: '#C1F12E', PowerShell: '#5391FE', Lean: '#6366f1'
         };
         var fallback = ['#f6ad55', '#63b3ed', '#68d391', '#f687b3', '#b794f4', '#fc8181'];
 
         function getJSON(url, key) {
             try {
                 var hit = JSON.parse(sessionStorage.getItem(key) || 'null');
-                if (hit && Date.now() - hit.at < 10 * 60 * 1000) return Promise.resolve(hit.data);
+                if (hit && Date.now() - hit.at < CACHE_TTL_MS) return Promise.resolve(hit.data);
             } catch (e) {}
             return fetch(url, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) {
                 if (!r.ok) throw new Error(r.status);
@@ -418,51 +509,67 @@
 
         function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
-        Promise.all([
-            getJSON('https://api.github.com/users/' + GH_USER, 'gh-user'),
-            getJSON('https://api.github.com/users/' + GH_USER + '/repos?per_page=100&sort=pushed', 'gh-repos')
-        ]).then(function (res) {
-            var user = res[0];
-            // Skip forks and the profile-README repo, which is not a project.
-            var repos = res[1].filter(function (r) { return !r.fork && r.name !== GH_USER; });
+        function loadActivity() {
+            if (loaded) return;
+            loaded = true;
+            Promise.all([
+                getJSON('https://api.github.com/users/' + GH_USER, 'gh-user'),
+                getJSON('https://api.github.com/users/' + GH_USER + '/repos?per_page=100&sort=pushed', 'gh-repos')
+            ]).then(function (res) {
+                var user = res[0];
+                // Skip forks and the profile-README repo, which is not a project.
+                var repos = res[1].filter(function (r) { return !r.fork && r.name !== GH_USER; });
 
-            var stars = repos.reduce(function (n, r) { return n + r.stargazers_count; }, 0);
-            body.hidden = false;
-            status.hidden = true;
-            countUp($('[data-stat="repos"]'), user.public_repos);
-            countUp($('[data-stat="stars"]'), stars);
-            countUp($('[data-stat="followers"]'), user.followers);
+                var stars = repos.reduce(function (n, r) { return n + r.stargazers_count; }, 0);
+                body.hidden = false;
+                status.hidden = true;
+                countUp($('[data-stat="repos"]'), user.public_repos);
+                countUp($('[data-stat="stars"]'), stars);
+                countUp($('[data-stat="followers"]'), user.followers);
 
-            var langs = {};
-            repos.forEach(function (r) { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
-            var names = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; });
-            var bar = $('#langbar'), legend = $('#legend');
-            names.forEach(function (n, i) {
-                var c = colors[n] || fallback[i % fallback.length];
-                bar.insertAdjacentHTML('beforeend', '<i style="flex-grow:' + langs[n] + ';background:' + c + '" title="' + esc(n) + '"></i>');
-                legend.insertAdjacentHTML('beforeend', '<span style="--c:' + c + '">' + esc(n) + ' (' + langs[n] + ')</span>');
+                var langs = {};
+                repos.forEach(function (r) { if (r.language) langs[r.language] = (langs[r.language] || 0) + 1; });
+                var names = Object.keys(langs).sort(function (a, b) { return langs[b] - langs[a]; });
+                var bar = $('#langbar'), legend = $('#legend');
+                names.forEach(function (n, i) {
+                    var c = colors[n] || fallback[i % fallback.length];
+                    bar.insertAdjacentHTML('beforeend', '<i style="flex-grow:' + langs[n] + ';background:' + c + '" title="' + esc(n) + '"></i>');
+                    legend.insertAdjacentHTML('beforeend', '<span style="--c:' + c + '">' + esc(n) + ' (' + langs[n] + ')</span>');
+                });
+
+                var recent = $('#recent');
+                repos.slice(0, 5).forEach(function (r) {
+                    recent.insertAdjacentHTML('beforeend',
+                        '<li><a href="' + esc(r.html_url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.name) +
+                        '</a><time datetime="' + esc(r.pushed_at) + '">' + ago(r.pushed_at) + '</time></li>');
+                });
+
+                // Star counts on the project cards.
+                var byName = {};
+                repos.forEach(function (r) { byName[r.name] = r; });
+                $$('.card[data-repo]').forEach(function (card) {
+                    var r = byName[card.dataset.repo];
+                    if (r && r.stargazers_count > 0 && !$('.stars', card)) {
+                        $('.tags', card).insertAdjacentHTML('beforeend',
+                            '<span class="stars" title="GitHub stars">\u2605 ' + r.stargazers_count + '</span>');
+                    }
+                });
+            }).catch(function () {
+                status.innerHTML = 'Could not load live stats right now (GitHub API rate limit or offline). ' +
+                    '<a href="https://github.com/' + GH_USER + '" target="_blank" rel="noopener noreferrer">See my GitHub profile</a>.';
             });
+        }
 
-            var recent = $('#recent');
-            repos.slice(0, 5).forEach(function (r) {
-                recent.insertAdjacentHTML('beforeend',
-                    '<li><a href="' + esc(r.html_url) + '" target="_blank" rel="noopener noreferrer">' + esc(r.name) +
-                    '</a><time datetime="' + esc(r.pushed_at) + '">' + ago(r.pushed_at) + '</time></li>');
-            });
-
-            // Star counts on the project cards.
-            var byName = {};
-            repos.forEach(function (r) { byName[r.name] = r; });
-            $$('.card[data-repo]').forEach(function (card) {
-                var r = byName[card.dataset.repo];
-                if (r && r.stargazers_count > 0) {
-                    $('.tags', card).insertAdjacentHTML('beforeend',
-                        '<span class="stars" title="GitHub stars">★ ' + r.stargazers_count + '</span>');
+        if (section && 'IntersectionObserver' in window) {
+            var activityObserver = new IntersectionObserver(function (entries) {
+                if (entries.some(function (en) { return en.isIntersecting; })) {
+                    activityObserver.disconnect();
+                    loadActivity();
                 }
-            });
-        }).catch(function () {
-            status.innerHTML = 'Could not load live stats right now (GitHub API rate limit or offline). ' +
-                '<a href="https://github.com/' + GH_USER + '" target="_blank" rel="noopener noreferrer">See my GitHub profile</a>.';
-        });
+            }, { rootMargin: '250px' });
+            activityObserver.observe(section);
+        } else {
+            loadActivity();
+        }
     })();
 })();

@@ -1,8 +1,256 @@
-# Robots.txt for https://prathameshnium.github.io/
-# Allow all crawlers to access the site content
+# =====================================================================
+# robots.txt for https://prathameshnium.github.io/
+# This root file governs every project site on this origin, including
+# the academic portfolio at /Prathamesh_Deshmukh_Academic_Portfolio/.
+# Policy (mirrors the portfolio's robots.txt):
+#   1. DISALLOW plagiarism / similarity-detection crawlers.
+#   2. ALLOW reputable AI assistants, AI-search crawlers, and search
+#      engines, so the work is discoverable in AI answers and search.
+#   3. ALLOW everything else.
+#
+# LLM-readable summaries:
+#   https://prathameshnium.github.io/llms.txt
+#   https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms.txt
+#   https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms-full.txt
+#
+# Last reviewed: 2026-11-01
+# =====================================================================
 
+
+# ---------------------------------------------------------------------
+# 1. PLAGIARISM / SIMILARITY-DETECTION CRAWLERS  --> BLOCKED
+# ---------------------------------------------------------------------
+# Rationale: prevent indexing of this site into plagiarism-checker
+# corpora, which can later produce false-positive "self-match" flags
+# on the author's own original academic writing.
+# ---------------------------------------------------------------------
+
+# Turnitin / iThenticate (both UA tokens documented by Turnitin)
+User-agent: TurnitinBot
+Disallow: /
+
+User-agent: Turnitin
+Disallow: /
+
+User-agent: iThenticate
+Disallow: /
+
+# Unicheck
+User-agent: UnicheckBot
+Disallow: /
+
+User-agent: Unicheck
+Disallow: /
+
+# PlagScan
+User-agent: PlagScan
+Disallow: /
+
+# PlagTracker
+User-agent: PlagTracker
+Disallow: /
+
+# Quetext
+User-agent: QueText
+Disallow: /
+
+User-agent: Quetext
+Disallow: /
+
+# Plagiarisma
+User-agent: Plagiarisma
+Disallow: /
+
+# Copyscape
+User-agent: Copyscape
+Disallow: /
+
+User-agent: Copyscape-Bot
+Disallow: /
+
+# Scribbr
+User-agent: Scribbr-bot
+Disallow: /
+
+# DrillBit
+User-agent: DrillBitBot
+Disallow: /
+
+# Other commonly-listed similarity / paper-checking crawlers
+User-agent: DupliChecker
+Disallow: /
+
+User-agent: PaperRater
+Disallow: /
+
+User-agent: Viper
+Disallow: /
+
+User-agent: SmallSEOTools
+Disallow: /
+
+User-agent: Grammarly
+Disallow: /
+
+
+# ---------------------------------------------------------------------
+# 2. AI ASSISTANTS, AI SEARCH, AND TRAINING CRAWLERS  --> ALLOWED
+# ---------------------------------------------------------------------
+# Rationale: maximise discoverability of the author's work inside
+# AI-mediated search and answer products (ChatGPT, Claude, Perplexity,
+# Gemini, Copilot, Apple Intelligence, Meta AI, etc.).
+#
+# These are listed explicitly (rather than relying on the default
+# User-agent: * Allow: /) so the policy is unambiguous to each bot.
+# ---------------------------------------------------------------------
+
+# OpenAI
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+# Anthropic (current + legacy tokens)
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: anthropic-ai
+Allow: /
+
+User-agent: Claude-Web
+Allow: /
+
+# Perplexity
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+# Google (Search + Gemini training policy token)
+User-agent: Googlebot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: GoogleOther
+Allow: /
+
+User-agent: GoogleOther-Image
+Allow: /
+
+User-agent: GoogleOther-Video
+Allow: /
+
+User-agent: Google-Agent
+Allow: /
+
+# Microsoft (Bing + Copilot)
+User-agent: Bingbot
+Allow: /
+
+User-agent: msnbot
+Allow: /
+
+# Apple
+User-agent: Applebot
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+# Amazon
+User-agent: Amazonbot
+Allow: /
+
+# Meta
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: Meta-ExternalFetcher
+Allow: /
+
+User-agent: meta-externalagent
+Allow: /
+
+User-agent: meta-webindexer
+Allow: /
+
+User-agent: FacebookBot
+Allow: /
+
+# Mistral
+User-agent: MistralAI-User
+Allow: /
+
+# Cohere
+User-agent: cohere-ai
+Allow: /
+
+User-agent: cohere-training-data-crawler
+Allow: /
+
+# DuckDuckGo AI
+User-agent: DuckAssistBot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+# You.com / Phind
+User-agent: YouBot
+Allow: /
+
+User-agent: PhindBot
+Allow: /
+
+# Allen Institute for AI
+User-agent: AI2Bot
+Allow: /
+
+User-agent: Ai2Bot-Dolma
+Allow: /
+
+# Common Crawl (feeds many open AI training datasets)
+User-agent: CCBot
+Allow: /
+
+# Yandex (search visibility)
+User-agent: Yandex
+Allow: /
+
+User-agent: YandexBot
+Allow: /
+
+# Baidu (search visibility)
+User-agent: Baiduspider
+Allow: /
+
+# Internet Archive (long-term scholarly preservation)
+User-agent: ia_archiver
+Allow: /
+
+User-agent: archive.org_bot
+Allow: /
+
+
+# ---------------------------------------------------------------------
+# 3. DEFAULT RULE (all other crawlers)
+# ---------------------------------------------------------------------
 User-agent: *
 Allow: /
 
-# Explicitly point crawlers to the Sitemap
+# Sitemaps
 Sitemap: https://prathameshnium.github.io/sitemap.xml
+Sitemap: https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/sitemap.xml

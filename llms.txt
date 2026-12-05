@@ -1,0 +1,32 @@
+# Prathamesh Keshao Deshmukh (prathameshnium)
+
+> Personal GitHub Pages site of Prathamesh Keshao Deshmukh, PhD scholar (in progress, joined May 9, 2022) in experimental condensed matter physics at the UGC-DAE Consortium for Scientific Research, Mumbai Centre under Dr. Sudip Mukherjee, registered with Savitribai Phule Pune University. This root site indexes his project pages; the full academic portfolio, publications, and CVs live under /Prathamesh_Deshmukh_Academic_Portfolio/.
+
+## Start here
+
+- [Academic portfolio llms.txt](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms.txt): Concise LLM summary of research, publications (with DOIs), software, profiles and how to cite.
+- [Academic portfolio llms-full.txt](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms-full.txt): Full plain-text abstracts, highlights and citations of every publication.
+- [Academic portfolio (website)](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/): Home page with research profile, skills and academic journey.
+- [CVs](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/pages/cv.html): Curriculum vitae and academic summary.
+- [Research & Publications](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/pages/research.html): Peer-reviewed articles and the PICA software preprint.
+
+## Project sites
+
+- [PICA](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/pages/project-pica.html): Python-based Instrument Control and Automation, open-source (MIT) suite for high-precision transport measurements. Zenodo DOI 10.5281/zenodo.18377216; PyPI package `pica-suite`.
+- [ITMS Hardware](https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/): Open-source hardware (CC BY-SA 4.0) for the Integrated Transport Measurement System and cryogenic probes.
+- [Kusanagi-AI](https://prathameshnium.github.io/Kusanagi-AI/): Local-first AI research assistant tools built on Ollama.
+- [TupperTransformer](https://prathameshnium.github.io/TupperTransformer/): Interactive demo of Tupper's self-referential formula for images.
+- [Lean 4 Formalization (open-math-agents)](https://github.com/lefttosolve2/open-math-agents): AI-assisted, kernel-checked Lean 4 proofs and reductions for OEIS conjectures and number theory problems ([Left to Solve profile](https://lefttosolve.com/a/prathameshnium)).
+- [Projects overview](https://prathameshnium.github.io/projects.html): Interactive list of all project sites.
+
+## Identity
+
+- ORCID: https://orcid.org/0009-0008-3278-0837
+- OpenAlex: https://openalex.org/authors/A5107399061
+- Scopus: https://www.scopus.com/authid/detail.uri?authorId=59544780300
+- Web of Science: https://www.webofscience.com/wos/author/record/OFN-9289-2025
+- Google Scholar: https://scholar.google.com/citations?user=DJgzI30AAAAJ
+- Left to Solve: https://lefttosolve.com/a/prathameshnium
+- GitHub: https://github.com/prathameshnium
+- Bluesky: https://bsky.app/profile/prathameshnium.bsky.social
+- Mastodon: https://fediscience.org/@prathamesh
