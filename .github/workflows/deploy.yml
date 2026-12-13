@@ -91,7 +91,7 @@ jobs:
         run: |
           rm -rf _site
           mkdir -p _site
-          cp index.html projects.html robots.txt sitemap.xml llms.txt LICENCE _site/
+          cp index.html projects.html robots.txt sitemap.xml llms.txt LICENCE e12346ee1be645b7aca1c223beda6c76.txt _site/
           cp favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png android-chrome-192x192.png android-chrome-512x512.png site.webmanifest _site/
           cp -r assets _site/
           touch _site/.nojekyll
