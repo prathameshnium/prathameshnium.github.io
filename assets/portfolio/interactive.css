@@ -1,0 +1,582 @@
+/* Interactive layer: scroll reveal, progress bar, back-to-top, list filters, lightbox.
+   Loaded on every page by main.js. Standalone on purpose: style.css is a pre-built
+   Tailwind subset, so anything not already in it has to live here. */
+
+:root {
+    --ix-accent: #f59e0b;
+    --ix-bg: #0f172a;
+    --ix-card: #1e293b;
+    --ix-border: rgba(148, 163, 184, 0.5);
+    --ix-text: #e2e8f0;
+    --ix-muted: #a8b2d1;
+    --ix-success: #22c55e;
+}
+
+/* ---------- Header CLS reservation & performance polish ---------- */
+#site-header {
+    min-height: 4.25rem;
+}
+header.scrolled {
+    background-color: rgba(15, 23, 42, 0.94);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+}
+main > section + section {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 500px;
+}
+.card {
+    transition: border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+.cta-button {
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+.pica-badges img {
+    height: 20px;
+    width: auto;
+}
+
+/* ---------- Skip link (keyboard accessibility) ---------- */
+.skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 0.5rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    background: var(--ix-accent);
+    color: var(--ix-bg);
+    font-weight: 600;
+    border-radius: 0.375rem;
+    text-decoration: none;
+}
+.skip-link:focus {
+    left: 0.75rem;
+}
+
+/* ---------- Top-bar navigation, dropdowns, Copy llms.txt & responsive search ---------- */
+.site-brand {
+    font-size: 1.2rem;
+    line-height: 1.75rem;
+}
+.header-nav {
+    gap: 1.25rem;
+    font-size: 0.95rem;
+}
+.llm-copy-label-full {
+    display: none;
+}
+.llm-copy-label-short {
+    display: inline;
+}
+@media (min-width: 1024px) {
+    .site-brand {
+        font-size: 1.45rem;
+        line-height: 2rem;
+    }
+    .header-nav {
+        gap: 1.5rem;
+        font-size: 1rem;
+    }
+}
+@media (min-width: 1280px) {
+    .header-nav {
+        gap: 1.75rem;
+    }
+    .llm-copy-label-full {
+        display: inline;
+    }
+    .llm-copy-label-short {
+        display: none;
+    }
+}
+.nav-dropdown-btn {
+    padding-top: 0;
+    padding-bottom: 4px;
+}
+.nav-dropdown-btn .fa-chevron-down {
+    transition: transform 0.2s ease;
+}
+.nav-dropdown-btn[aria-expanded="true"] .fa-chevron-down {
+    transform: rotate(180deg);
+}
+.nav-dropdown-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    max-height: calc(100vh - 5rem);
+    overflow-y: auto;
+}
+.nav-dropdown-menu--right {
+    left: auto;
+    right: 0;
+}
+.nav-dropdown-label {
+    padding: 0.35rem 1rem 0.2rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ix-muted);
+    opacity: 0.75;
+}
+.nav-dropdown-divider {
+    margin: 0.35rem 0.75rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+.nav-dropdown-link {
+    display: flex;
+    align-items: center;
+    padding: 0.45rem 1rem;
+    font-size: 0.875rem;
+    color: var(--ix-text);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.nav-dropdown-link:hover,
+.nav-dropdown-link:focus-visible {
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--ix-accent);
+    outline: none;
+}
+.nav-dropdown-link.active {
+    color: var(--ix-accent);
+    font-weight: 600;
+    background: rgba(245, 158, 11, 0.1);
+}
+.llm-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    color: var(--ix-accent);
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.llm-copy-btn:hover,
+.llm-copy-btn:focus-visible {
+    background: var(--ix-accent);
+    color: var(--ix-bg);
+    border-color: var(--ix-accent);
+    outline: none;
+}
+.llm-copy-btn.copied {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: var(--ix-success);
+    color: var(--ix-success);
+}
+.llm-copy-btn--compact {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.75rem;
+}
+.header-search-input {
+    width: 7rem;
+    padding-right: 2rem;
+}
+.header-search-input:focus {
+    width: 12.5rem;
+}
+@media (min-width: 1024px) {
+    .header-search-input {
+        width: 8rem;
+    }
+    .header-search-input:focus {
+        width: 15rem;
+    }
+}
+
+/* ---------- Code block, citation & DOI copy buttons ---------- */
+.h-auto {
+    height: auto;
+}
+.copy-cite {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    padding: 0.35rem 0.6rem;
+    font-size: 0.85rem;
+    color: var(--ix-muted);
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.copy-cite:hover,
+.copy-cite:focus-visible {
+    color: var(--ix-accent);
+    border-color: var(--ix-accent);
+    background: rgba(245, 158, 11, 0.12);
+    outline: none;
+}
+.copy-cite.copied {
+    color: var(--ix-success);
+    border-color: var(--ix-success);
+    background: rgba(34, 197, 94, 0.14);
+}
+.copy-doi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 0.45rem;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.78rem;
+    color: var(--ix-muted);
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    border-radius: 0.3rem;
+    cursor: pointer;
+    vertical-align: middle;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.copy-doi:hover,
+.copy-doi:focus-visible {
+    color: var(--ix-accent);
+    border-color: var(--ix-accent);
+    outline: none;
+}
+.copy-doi.copied {
+    color: var(--ix-success);
+    border-color: var(--ix-success);
+}
+.copy-button:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--ix-accent);
+    outline-offset: 2px;
+}
+@media (hover: none) {
+    .copy-button {
+        opacity: 0.9;
+    }
+}
+
+/* ---------- Blog sidebar category pills ---------- */
+[data-blog-search] {
+    padding-right: 2.5rem;
+}
+.blog-cat-btn {
+    width: 100%;
+    text-align: left;
+    padding: 0.35rem 0.65rem;
+    border-radius: 0.375rem;
+    color: var(--ix-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+.blog-cat-btn:hover,
+.blog-cat-btn:focus-visible {
+    color: var(--ix-accent);
+    background: rgba(148, 163, 184, 0.12);
+    outline: none;
+}
+.blog-cat-btn[aria-pressed="true"] {
+    color: var(--ix-bg);
+    background: var(--ix-accent);
+    border-color: var(--ix-accent);
+    font-weight: 600;
+}
+
+/* ---------- Scroll reveal ---------- */
+.js-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.js-reveal.is-visible {
+    opacity: 1;
+    transform: none;
+}
+
+/* ---------- Scroll progress + back to top ---------- */
+#scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 100%;
+    background: var(--ix-accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    z-index: 60;
+    pointer-events: none;
+}
+
+#back-to-top {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    border: 2px solid var(--ix-accent);
+    background: var(--ix-bg);
+    color: var(--ix-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s, background-color 0.2s, color 0.2s;
+    z-index: 55;
+}
+#back-to-top.is-shown {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+}
+#back-to-top:hover,
+#back-to-top:focus-visible {
+    background: var(--ix-accent);
+    color: var(--ix-bg);
+}
+
+/* ---------- Filter toolbar ---------- */
+.filter-bar {
+    max-width: 56rem;
+    margin: 0 auto 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+.filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+.filter-search {
+    position: relative;
+    flex: 1 1 14rem;
+}
+.filter-search i {
+    position: absolute;
+    left: 0.9rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ix-muted);
+    pointer-events: none;
+}
+.filter-input,
+.filter-sort select {
+    width: 100%;
+    background: var(--ix-card);
+    color: var(--ix-text);
+    border: 1px solid var(--ix-border);
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    font-size: 0.95rem;
+}
+.filter-input {
+    padding-left: 2.4rem;
+}
+.filter-input:focus,
+.filter-sort select:focus {
+    outline: none;
+    border-color: var(--ix-accent);
+}
+.filter-sort {
+    flex: 0 0 auto;
+}
+.filter-sort select {
+    width: auto;
+    cursor: pointer;
+}
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.filter-chip {
+    background: transparent;
+    color: var(--ix-muted);
+    border: 1px solid var(--ix-border);
+    border-radius: 9999px;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.85rem;
+    transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.filter-chip:hover,
+.filter-chip:focus-visible {
+    color: var(--ix-accent);
+    border-color: var(--ix-accent);
+}
+.filter-chip[aria-pressed="true"] {
+    background: var(--ix-accent);
+    border-color: var(--ix-accent);
+    color: var(--ix-bg);
+    font-weight: 600;
+}
+.filter-status {
+    font-size: 0.85rem;
+    color: var(--ix-muted);
+    min-height: 1.25rem;
+}
+.is-filtered-out {
+    display: none !important;
+}
+
+/* ---------- Lightbox ---------- */
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 3.5rem 1rem 1.5rem;
+    background: rgba(2, 6, 23, 0.92);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+.lightbox.is-open {
+    opacity: 1;
+}
+.lightbox img {
+    max-width: min(96vw, 1200px);
+    max-height: 78vh;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+}
+.lightbox-caption {
+    color: var(--ix-text);
+    text-align: center;
+    max-width: 40rem;
+    font-size: 0.95rem;
+}
+.lightbox button {
+    position: absolute;
+    background: rgba(30, 41, 59, 0.9);
+    color: var(--ix-text);
+    border: 1px solid var(--ix-border);
+    border-radius: 9999px;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.1rem;
+    transition: color 0.2s, border-color 0.2s;
+}
+.lightbox button:hover,
+.lightbox button:focus-visible {
+    color: var(--ix-accent);
+    border-color: var(--ix-accent);
+}
+.lightbox-close { top: 0.9rem; right: 0.9rem; }
+.lightbox-prev { left: 0.9rem; top: 50%; transform: translateY(-50%); }
+.lightbox-next { right: 0.9rem; top: 50%; transform: translateY(-50%); }
+[data-lightbox] { cursor: zoom-in; }
+
+/* ---------- Collapsible read-more details ---------- */
+.read-more-toggle {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    list-style: none;
+    user-select: none;
+    transition: opacity 0.2s ease;
+}
+.read-more-toggle::-webkit-details-marker {
+    display: none;
+}
+.read-more-toggle::after {
+    content: "\25BE";
+    font-size: 0.75em;
+    transition: transform 0.2s ease;
+}
+.read-more[open] > .read-more-toggle::after {
+    transform: rotate(180deg);
+}
+.read-more-toggle:hover,
+.read-more-toggle:focus-visible {
+    text-decoration: underline;
+    outline: none;
+}
+
+/* ---------- Citation & DOI copy buttons (research.html) ---------- */
+.copy-cite {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 0.375rem;
+    color: #f59e0b;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.2s, color 0.2s;
+}
+.copy-cite:hover,
+.copy-cite:focus-visible {
+    background: #f59e0b;
+    color: #0f172a;
+    outline: none;
+}
+.copy-cite.copied {
+    border-color: #22c55e;
+    color: #22c55e;
+    background: transparent;
+}
+.copy-cite + h2,
+.copy-cite + h3 {
+    padding-right: 2.75rem;
+}
+.copy-doi {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-left: 0.375rem;
+    vertical-align: middle;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    border-radius: 0.25rem;
+    color: #94a3b8;
+    background: transparent;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s;
+}
+.copy-doi:hover,
+.copy-doi:focus-visible {
+    color: #f59e0b;
+    border-color: #f59e0b;
+    outline: none;
+}
+.copy-doi.copied {
+    color: #22c55e;
+    border-color: #22c55e;
+}
+
+/* ---------- Motion preferences + print ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .js-reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    #back-to-top,
+    .lightbox {
+        transition: none;
+    }
+}
+@media print {
+    .js-reveal { opacity: 1 !important; transform: none !important; }
+    #scroll-progress,
+    #back-to-top,
+    .filter-bar,
+    .llm-copy-btn,
+    .lightbox { display: none !important; }
+}

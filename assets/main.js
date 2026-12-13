@@ -48,7 +48,7 @@
     var themeMeta = $('meta[name="theme-color"]');
     function applyTheme(t, save) {
         root.dataset.theme = t;
-        if (themeMeta) themeMeta.content = t === 'light' ? '#f6f7fb' : '#111827';
+        if (themeMeta) themeMeta.content = t === 'light' ? '#f8fafc' : '#0f172a';
         if (save) { try { localStorage.setItem('theme', t); } catch (e) {} }
         document.dispatchEvent(new CustomEvent('themechange'));
     }
@@ -89,11 +89,20 @@
             toast('Opened llms.txt');
         }
 
+        var resetTimer;
+        var origHtml = btn.innerHTML;
         btn.addEventListener('click', function () {
+            clearTimeout(resetTimer);
             getLlmsText().then(function (text) {
                 return copyTextAsync(text).then(function (ok) {
                     if (ok) {
+                        btn.innerHTML = '<i class="fas fa-check" aria-hidden="true"></i><span>Copied!</span>';
+                        btn.classList.add('copied');
                         toast('Copied llms.txt for AI');
+                        resetTimer = setTimeout(function () {
+                            btn.innerHTML = origHtml;
+                            btn.classList.remove('copied');
+                        }, 2000);
                     } else {
                         openFallback();
                     }
@@ -102,16 +111,64 @@
         });
     })();
 
-    /* ---------- nav: mobile menu, zero-reflow scroll progress, active link ---------- */
+    /* ---------- nav: dropdowns, mobile menu, zero-reflow scroll progress, active link ---------- */
     var nav = $('#nav');
     var menuBtn = $('#menu-btn');
+    var mobileMenu = $('#mobile-menu');
     function setMenu(open) {
         nav.classList.toggle('open', open);
+        if (mobileMenu) mobileMenu.hidden = !open;
         menuBtn.setAttribute('aria-expanded', String(open));
+        var icon = $('i', menuBtn);
+        if (icon) {
+            icon.classList.toggle('fa-bars', !open);
+            icon.classList.toggle('fa-xmark', open);
+        }
     }
     menuBtn.addEventListener('click', function () { setMenu(!nav.classList.contains('open')); });
-    $$('#nav-links a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setMenu(false); });
+    $$('#mobile-menu a').forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+
+    var dropdowns = [];
+    function closeDropdowns(except) {
+        dropdowns.forEach(function (d) { if (d !== except) d.close(); });
+    }
+    $$('[data-dropdown]').forEach(function (wrap) {
+        var btn = $('button[aria-controls]', wrap);
+        var menu = btn && document.getElementById(btn.getAttribute('aria-controls'));
+        if (!btn || !menu) return;
+        var hideTimer;
+        var api = {
+            open: function () {
+                clearTimeout(hideTimer);
+                closeDropdowns(api);
+                menu.hidden = false;
+                btn.setAttribute('aria-expanded', 'true');
+            },
+            close: function () {
+                clearTimeout(hideTimer);
+                menu.hidden = true;
+                btn.setAttribute('aria-expanded', 'false');
+            }
+        };
+        dropdowns.push(api);
+        wrap.addEventListener('mouseenter', function () { api.open(); });
+        wrap.addEventListener('mouseleave', function () {
+            clearTimeout(hideTimer);
+            hideTimer = setTimeout(api.close, 150);
+        });
+        btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (menu.hidden) api.open(); else api.close();
+        });
+        $$('a', menu).forEach(function (a) { a.addEventListener('click', api.close); });
+        document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) api.close(); });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            setMenu(false);
+            closeDropdowns(null);
+        }
+    });
 
     var progress = $('#progress');
     var toTop = $('#to-top');
@@ -124,6 +181,7 @@
 
     function onScroll() {
         var y = window.scrollY;
+        nav.classList.toggle('scrolled', y > 50);
         progress.style.transform = 'scaleX(' + (maxScroll > 0 ? Math.min(y / maxScroll, 1) : 0) + ')';
         toTop.classList.toggle('show', y > 600);
         ticking = false;
@@ -208,7 +266,7 @@
         var GAP = 34, LEN = 11;
         var W = 0, H = 0, cells = [], pulses = [];
         var mouse = null, T = +tempIn.value / 100, t = 0, last = 0;
-        var color = '#f6ad55', running = false, visible = true, rafId = 0;
+        var color = '#f59e0b', running = false, visible = true, rafId = 0;
 
         function readColor() { color = getComputedStyle(root).getPropertyValue('--accent').trim() || color; }
         readColor();
@@ -438,7 +496,7 @@
 
         // N -> pixels, using exactly the formula: 1/2 < floor(mod(floor(y/17) * 2^(-17x - mod(y,17)), 2)).
         function draw() {
-            var accent = getComputedStyle(root).getPropertyValue('--accent').trim() || '#f6ad55';
+            var accent = getComputedStyle(root).getPropertyValue('--accent').trim() || '#f59e0b';
             ctx.clearRect(0, 0, W, H);
             ctx.fillStyle = accent;
             for (var x = 0; x < shown; x++) {

@@ -1,4 +1,4 @@
-name: Deploy GitHub Pages
+name: Sync & Deploy GitHub Pages
 
 on:
   push:
@@ -9,10 +9,16 @@ on:
       - "Readme.md"
       - "tests/**"
       - ".gitignore"
+  schedule:
+    # Automatically sync from Prathamesh_Deshmukh_Academic_Portfolio every 2 hours.
+    - cron: "15 */2 * * *"
+  repository_dispatch:
+    # Triggered immediately when Prathamesh_Deshmukh_Academic_Portfolio deploys.
+    types: [sync-portfolio]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -31,20 +37,44 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
         with:
-          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Sync homepage, logo, banner, and chrome from Academic Portfolio
+        id: sync
+        if: github.event_name != 'push'
+        run: |
+          python3 tools/sync_portfolio.py
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Run site verification tests
+        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
         run: python3 -m unittest discover -s tests -v
 
+      - name: Commit synced portfolio updates
+        if: github.event_name != 'push' && steps.sync.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html site.webmanifest favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png android-chrome-192x192.png android-chrome-512x512.png assets/banner.png assets/portfolio
+          git commit -m "Sync homepage, logo, banner, and assets from Academic Portfolio"
+          git push
+
       - name: Stage public site files
+        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
         run: |
           rm -rf _site
           mkdir -p _site
           cp index.html projects.html robots.txt sitemap.xml llms.txt LICENCE _site/
+          cp favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png android-chrome-192x192.png android-chrome-512x512.png site.webmanifest _site/
           cp -r assets _site/
           touch _site/.nojekyll
 
       - name: Upload GitHub Pages artifact
+        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
@@ -52,18 +82,19 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
         continue-on-error: true
         uses: actions/deploy-pages@v5
         with:
           reporting_interval: 2000
 
       - name: Backoff before retry
-        if: steps.deployment.outcome == 'failure'
+        if: (github.event_name != 'schedule' || steps.sync.outputs.changed == 'true') && steps.deployment.outcome == 'failure'
         run: sleep 5
 
       - name: Retry deploy to GitHub Pages
         id: deployment_retry
-        if: steps.deployment.outcome == 'failure'
+        if: (github.event_name != 'schedule' || steps.sync.outputs.changed == 'true') && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
           reporting_interval: 2000

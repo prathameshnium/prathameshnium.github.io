@@ -1,25 +1,49 @@
 # prathameshnium.github.io
 
+![Prathamesh Keshao Deshmukh — Experimental Condensed Matter Physics & Scientific Automation](assets/banner.png)
+
 Source code for my GitHub Pages root site and interactive project portfolio:
 
-- **Academic Portfolio (root redirect):** **[https://prathameshnium.github.io/](https://prathameshnium.github.io/)**
+- **Homepage (live-synced Academic Portfolio mirror, no redirect):** **[https://prathameshnium.github.io/](https://prathameshnium.github.io/)**
 - **Interactive Project Portfolio:** **[https://prathameshnium.github.io/projects.html](https://prathameshnium.github.io/projects.html)**
+- **Full Academic Portfolio & Subpages:** **[https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/)**
 
-It links to my open-source research software, hardware, formal verification work, repositories, and live demos.
+It links to my open-source research software, hardware, formal verification work, repositories, and live demos, sharing the same design system, fonts (`Inter` + `Junicode`), `pd` atomic-orbit logo, and hysteresis-loop banner as the Academic Portfolio.
 
 ## Repository Layout
 
 Plain HTML, CSS, and JavaScript with no framework and no build step:
 
-- `index.html` — Root redirect to the [Academic Portfolio](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/) (via `assets/redirect.js` and `<meta http-equiv="refresh">`).
-- `projects.html` — Interactive project portfolio page with strict CSP (`script-src 'self'`), structured JSON-LD metadata, and `llms.txt` discovery links.
-- `assets/theme-init.js` — External pre-paint theme initializer (prevents light/dark flash without inline scripts).
-- `assets/redirect.js` — External redirect helper for `index.html`.
-- `assets/style.css` — Dark/light themes, layout, and GPU-friendly transitions.
-- `assets/main.js` — Spin-field hero canvas, project filters, citation copy tabs, Tupper's formula mini-demo, `Copy for AI` (`llms.txt`) button, and lazy-loaded GitHub stats.
+- `index.html` — Directly served, SEO-friendly mirror of the [Academic Portfolio](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/) homepage synced automatically by `tools/sync_portfolio.py` (no meta/JS redirect, full OpenGraph/Twitter/JSON-LD metadata).
+- `projects.html` — Interactive project portfolio page styled to match the Academic Portfolio with strict CSP (`script-src 'self'`), structured JSON-LD metadata, and `llms.txt` discovery links.
+- `tools/sync_portfolio.py` — Zero-dependency Python sync script that pulls the latest homepage, favicons/logo, banner, fonts, and shared chrome from `prathameshnium/Prathamesh_Deshmukh_Academic_Portfolio`.
+- `assets/banner.png` & root `favicon*.png` / `favicon.ico` / `apple-touch-icon.png` / `android-chrome-*.png` / `site.webmanifest` — Synced brand banner and `pd` atomic-orbit icons.
+- `assets/portfolio/` — Synced fonts (`Inter`, `Junicode`), icon font subset, styles, and root-adapted chrome scripts for `index.html` and `projects.html`.
+- `assets/theme-init.js` — External pre-paint theme initializer for `projects.html` (defaults to dark to match the Academic Portfolio without flash).
+- `assets/style.css` — Academic-Portfolio-aligned dark/light themes, layout, and GPU-friendly transitions for `projects.html`.
+- `assets/main.js` — Spin-field hero canvas, dropdown navigation, project filters, citation copy tabs, Tupper's formula mini-demo, `Copy Info for AI` (`llms.txt`) button, and lazy-loaded GitHub stats.
 - `robots.txt`, `sitemap.xml`, `llms.txt` — Crawler policy, sitemap, and LLM-readable root index.
 - `tests/test_site.py` — Zero-dependency Python `unittest` verification suite.
-- `.github/workflows/deploy.yml` — Automated test and GitHub Pages deployment workflow.
+- `.github/workflows/deploy.yml` — Automated sync (every 2 hours via cron, immediately via `repository_dispatch`, or manually via `workflow_dispatch`), test verification, and GitHub Pages deployment workflow.
+
+## Automatic Sync With `Prathamesh_Deshmukh_Academic_Portfolio`
+
+This repository automatically stays up to date with `Prathamesh_Deshmukh_Academic_Portfolio` in three ways:
+
+1. **Scheduled sync:** `.github/workflows/deploy.yml` runs `python3 tools/sync_portfolio.py` every 2 hours and commits + deploys whenever upstream changes.
+2. **Instant push-triggered sync (`repository_dispatch`):** Add a step at the end of `Prathamesh_Deshmukh_Academic_Portfolio/.github/workflows/deploy.yml` (with a PAT stored as secret `ROOT_SITE_DISPATCH_TOKEN` having `contents: write` on `prathameshnium/prathameshnium.github.io`):
+
+   ```yaml
+   - name: Trigger root site sync
+     run: |
+       curl -fsSL -X POST \
+         -H "Accept: application/vnd.github+json" \
+         -H "Authorization: Bearer ${{ secrets.ROOT_SITE_DISPATCH_TOKEN }}" \
+         https://api.github.com/repos/prathameshnium/prathameshnium.github.io/dispatches \
+         -d '{"event_type":"sync-portfolio"}'
+   ```
+
+3. **Manual sync:** Run `python tools/sync_portfolio.py` locally or click **Run workflow** in the GitHub Actions tab.
 
 ## Local Preview & Tests
 
@@ -35,7 +59,7 @@ Preview locally:
 python -m http.server 8000
 ```
 
-Then open `http://localhost:8000/projects.html`.
+Then open `http://localhost:8000/` and `http://localhost:8000/projects.html`.
 
 ## Showing, Not Just Telling
 

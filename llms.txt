@@ -1,6 +1,6 @@
 # Prathamesh Keshao Deshmukh (prathameshnium)
 
-> Personal GitHub Pages site of Prathamesh Keshao Deshmukh, PhD scholar (in progress, joined May 9, 2022) in experimental condensed matter physics at the UGC-DAE Consortium for Scientific Research, Mumbai Centre under Dr. Sudip Mukherjee, registered with Savitribai Phule Pune University. This root site indexes his project pages; the full academic portfolio, publications, and CVs live under /Prathamesh_Deshmukh_Academic_Portfolio/.
+> Personal GitHub Pages site of Prathamesh Keshao Deshmukh, PhD scholar (in progress, joined May 9, 2022) in experimental condensed matter physics at the UGC-DAE Consortium for Scientific Research, Mumbai Centre under Dr. Sudip Mukherjee, registered with Savitribai Phule Pune University. The root homepage (https://prathameshnium.github.io/) serves a directly synced mirror of the Academic Portfolio home page (no redirect) for seamless search and AI indexing; full subpages, publications, and CVs live under /Prathamesh_Deshmukh_Academic_Portfolio/.
 
 ## Start here
 
