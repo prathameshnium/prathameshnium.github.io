@@ -121,3 +121,28 @@ jobs:
         uses: actions/deploy-pages@v5
         with:
           reporting_interval: 2000
+
+      - name: Notify IndexNow (Bing, Yandex, DuckDuckGo, Seznam, Naver)
+        if: steps.precheck.outputs.skip != 'true' && (steps.deployment.outcome == 'success' || steps.deployment_retry.outcome == 'success')
+        continue-on-error: true
+        run: |
+          python3 - <<'EOF'
+          import json, urllib.request, xml.etree.ElementTree as ET
+          key = "e12346ee1be645b7aca1c223beda6c76"
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = [el.text.strip() for el in ET.parse("sitemap.xml").getroot().findall("sm:url/sm:loc", ns) if el.text]
+          payload = json.dumps({
+              "host": "prathameshnium.github.io",
+              "key": key,
+              "keyLocation": f"https://prathameshnium.github.io/{key}.txt",
+              "urlList": urls,
+          }).encode("utf-8")
+          for ep in ("https://api.indexnow.org/indexnow", "https://yandex.com/indexnow"):
+              try:
+                  req = urllib.request.Request(ep, data=payload, headers={"Content-Type": "application/json; charset=utf-8"})
+                  with urllib.request.urlopen(req, timeout=15) as resp:
+                      print(f"IndexNow ({ep}): HTTP {resp.status} ({len(urls)} URLs)")
+                      break
+              except Exception as exc:
+                  print(f"IndexNow ({ep}) failed: {exc}")
+          EOF
