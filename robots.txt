@@ -12,8 +12,9 @@
 #   https://prathameshnium.github.io/llms.txt
 #   https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms.txt
 #   https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/llms-full.txt
+#   https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/llms.txt
 #
-# Last reviewed: 2026-11-01
+# Last reviewed: 2026-12-14
 # =====================================================================
 
 
@@ -73,7 +74,23 @@ User-agent: Scribbr-bot
 Disallow: /
 
 # DrillBit
+User-agent: DrillBit
+Disallow: /
+
 User-agent: DrillBitBot
+Disallow: /
+
+# Ouriginal / Urkund / Copyleaks / Compilatio
+User-agent: Ouriginal
+Disallow: /
+
+User-agent: Urkund
+Disallow: /
+
+User-agent: Copyleaks
+Disallow: /
+
+User-agent: Compilatio
 Disallow: /
 
 # Other commonly-listed similarity / paper-checking crawlers
@@ -254,3 +271,4 @@ Allow: /
 # Sitemaps
 Sitemap: https://prathameshnium.github.io/sitemap.xml
 Sitemap: https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/sitemap.xml
+Sitemap: https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/sitemap.xml

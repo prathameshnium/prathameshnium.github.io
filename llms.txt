@@ -13,7 +13,7 @@
 ## Project sites
 
 - [PICA](https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/pages/project-pica.html): Python-based Instrument Control and Automation, open-source (MIT) suite for high-precision transport measurements. Zenodo DOI 10.5281/zenodo.18377216; PyPI package `pica-suite`.
-- [ITMS Hardware](https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/): Open-source hardware (CC BY-SA 4.0) for the Integrated Transport Measurement System and cryogenic probes.
+- [ITMS Documentation](https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/): Technical overview (CC BY-NC-ND 4.0) for the Integrated Transport Measurement System (LN2 80–350 K, 9/14 T PPMS 10–370 K, CCR 4–325 K, and Novocontrol broadband impedance 4–1400 K; [llms.txt](https://prathameshnium.github.io/ITMS-Integrated-Transport-Measurement-System/llms.txt)).
 - [Kusanagi-AI](https://prathameshnium.github.io/Kusanagi-AI/): Local-first AI research assistant tools built on Ollama.
 - [TupperTransformer](https://prathameshnium.github.io/TupperTransformer/): Interactive demo of Tupper's self-referential formula for images.
 - [Lean 4 Formalization (open-math-agents)](https://github.com/lefttosolve2/open-math-agents): AI-assisted, kernel-checked Lean 4 proofs and reductions for OEIS conjectures and number theory problems ([Left to Solve profile](https://lefttosolve.com/a/prathameshnium)).
