@@ -235,56 +235,66 @@
         copyText('prathameshnium' + '@' + 'duck' + '.' + 'com', 'Email copied');
     });
 
-    /* ---------- rotating tagline ---------- */
-    (function () {
+    /* ---------- rotating tagline (pauses when hero is off-screen or tab is hidden) ---------- */
+    var rotCtrl = (function () {
         var el = $('#rot');
-        if (reduceMotion) return;
+        if (!el || reduceMotion) return { pause: function () {}, resume: function () {} };
         var words = ['lab automation', 'instrument control', 'cryogenic transport measurements', 'data analysis', 'local AI tools'];
-        var w = 0, i = words[0].length, deleting = true;
+        var w = 0, i = words[0].length, deleting = true, timer = 0, active = true;
+        function schedule(ms) {
+            clearTimeout(timer);
+            if (active && !reduceMotion && !document.hidden) timer = setTimeout(tick, ms);
+        }
         function tick() {
-            if (reduceMotion) { el.textContent = words[0]; return; }
+            if (!active || reduceMotion || document.hidden) return;
             if (deleting) {
                 i--;
                 if (i <= 0) { deleting = false; w = (w + 1) % words.length; i = 0; }
             } else {
                 i++;
-                if (i >= words[w].length) { deleting = true; el.textContent = words[w]; return setTimeout(tick, 2200); }
+                if (i >= words[w].length) { deleting = true; el.textContent = words[w]; return schedule(2200); }
             }
             el.textContent = words[w].slice(0, i) || '\u00a0';
-            setTimeout(tick, deleting ? 35 : 70);
+            schedule(deleting ? 35 : 70);
         }
-        setTimeout(tick, 2200);
+        schedule(2200);
+        return {
+            pause: function () { active = false; clearTimeout(timer); },
+            resume: function () { if (!active) { active = true; schedule(400); } }
+        };
     })();
 
-    /* ---------- spin field (hero canvas) ---------- */
+    /* ---------- spin field (batched 30fps hero canvas with cached rect + visibility pause) ---------- */
     var field = (function () {
         var canvas = $('#field');
         var hero = $('#about');
-        var tempIn = $('#temp');
-        var tempOut = $('#temp-out');
         var ctx = canvas.getContext('2d');
-        var GAP = 34, LEN = 11;
-        var W = 0, H = 0, cells = [], pulses = [];
-        var mouse = null, T = +tempIn.value / 100, t = 0, last = 0;
-        var color = '#f59e0b', running = false, visible = true, rafId = 0;
+        var GAP = 42, HALF = 5.5, FRAME_MS = 33;
+        var ALPHAS = [0.12, 0.25, 0.4, 0.56];
+        var W = 0, H = 0, heroRect = null, cells = [], pulses = [];
+        var mouse = null, T = 0.25, t = 0, last = 0, lastDraw = 0;
+        var color = '#f59e0b', running = false, visible = true, rafId = 0, resizeTimer = 0;
 
         function readColor() { color = getComputedStyle(root).getPropertyValue('--accent').trim() || color; }
         readColor();
         document.addEventListener('themechange', function () { readColor(); if (!running) draw(); });
 
+        function syncRect() { heroRect = hero.getBoundingClientRect(); }
+
         function build() {
-            var r = hero.getBoundingClientRect();
-            var dpr = Math.min(devicePixelRatio || 1, 2);
-            W = r.width; H = r.height;
-            canvas.width = W * dpr; canvas.height = H * dpr;
+            syncRect();
+            var dpr = Math.min(devicePixelRatio || 1, 1.5);
+            W = heroRect.width; H = heroRect.height;
+            canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
             // Keep spins faint wherever text sits, so the copy stays readable.
-            var hr = hero.getBoundingClientRect();
-            var boxes = $$('.avatar, h1, .role, .lede, .contact, .chip, .tempbox', hero).map(function (el) {
+            var boxes = $$('.avatar-flip, h1, .role, .lede, .hero-actions, .contact, .chip', hero).map(function (el) {
                 var b = el.getBoundingClientRect();
-                return { l: b.left - hr.left, r: b.right - hr.left, t: b.top - hr.top, b: b.bottom - hr.top };
+                return { l: b.left - heroRect.left, r: b.right - heroRect.left, t: b.top - heroRect.top, b: b.bottom - heroRect.top };
             });
-            var FADE = 70;
+            var FADE = 68;
             cells = [];
             for (var y = GAP / 2; y < H; y += GAP) {
                 for (var x = GAP / 2; x < W; x += GAP) {
@@ -292,10 +302,11 @@
                     for (var i = 0; i < boxes.length; i++) {
                         var bx = boxes[i];
                         var dx = Math.max(bx.l - x, 0, x - bx.r), dy = Math.max(bx.t - y, 0, y - bx.b);
-                        d = Math.min(d, Math.hypot(dx, dy));
+                        var dist = Math.hypot(dx, dy);
+                        if (dist < d) d = dist;
                     }
                     var m = Math.min(d / FADE, 1);
-                    cells.push({ x: x, y: y, a: Math.random() * Math.PI * 2, ph: Math.random() * 6.283, m: 0.06 + 0.94 * m * m });
+                    cells.push({ x: x, y: y, a: Math.random() * 6.283, ph: Math.random() * 6.283, m: 0.06 + 0.94 * m * m });
                 }
             }
         }
@@ -304,34 +315,51 @@
 
         function draw() {
             ctx.clearRect(0, 0, W, H);
-            ctx.lineWidth = 2;
-            ctx.lineCap = 'round';
             ctx.strokeStyle = color;
-            // Below T_c (0.5) spins follow the field; above it the order melts.
             var order = Math.max(0, 1 - T / 0.5);
             var wobble = T * T * 2.4 + T * 0.4;
-            var idle = t * 0.25 - Math.PI / 2;
-            for (var i = 0; i < pulses.length; i++) pulses[i].r = (t - pulses[i].t0) * 520;
-            pulses = pulses.filter(function (p) { return p.r < Math.max(W, H) * 1.2; });
+            var idle = t * 0.25 - 1.5708;
+            var speed = 1 + T * 2.5;
+            var disorder = Math.max(0, T - 0.5) * 6.283;
+            var step = 0.06 + 0.14 * order;
+            var alignScale = 0.35 + 0.65 * order;
+            var baseAlpha = 0.14 + 0.08 * (1 - order);
+            var tickStep = Math.floor(t * 1.5);
 
+            for (var i = 0; i < pulses.length; i++) pulses[i].r = (t - pulses[i].t0) * 520;
+            if (pulses.length) {
+                var maxR = Math.max(W, H) * 1.2;
+                pulses = pulses.filter(function (p) { return p.r < maxR; });
+            }
+
+            // Batch segments into 4 alpha buckets (4 stroke calls total instead of 1,000+).
+            var buckets = [[], [], [], []];
             for (var k = 0; k < cells.length; k++) {
                 var c = cells[k];
                 var base = mouse ? Math.atan2(mouse.y - c.y, mouse.x - c.x) : idle + c.x * 0.004;
-                var target = base
-                    + Math.sin(t * (1 + T * 2.5) + c.ph * 5) * Math.PI * wobble
-                    + Math.sin(c.ph * 97 + Math.floor(t * 1.5)) * Math.PI * Math.max(0, T - 0.5) * 2;
-                // A click sends a ring across the lattice that kicks spins out of alignment.
+                var target = base + Math.sin(t * speed + c.ph * 5) * 3.1416 * wobble;
+                if (disorder > 0) target += Math.sin(c.ph * 97 + tickStep) * disorder;
                 for (var p = 0; p < pulses.length; p++) {
                     var d = Math.hypot(c.x - pulses[p].x, c.y - pulses[p].y) - pulses[p].r;
-                    if (Math.abs(d) < 60) target += Math.cos(d / 60 * Math.PI / 2) * Math.PI * 0.9;
+                    if (Math.abs(d) < 60) target += Math.cos(d * 0.02618) * 2.827;
                 }
-                c.a += wrap(target - c.a) * (0.06 + 0.14 * order);
+                c.a += wrap(target - c.a) * step;
                 var align = Math.cos(wrap(c.a - base)) * 0.5 + 0.5;
-                ctx.globalAlpha = (0.14 + 0.46 * align * (0.35 + 0.65 * order) + 0.08 * (1 - order)) * c.m;
-                var dx = Math.cos(c.a) * LEN / 2, dy = Math.sin(c.a) * LEN / 2;
+                var alpha = (baseAlpha + 0.46 * align * alignScale) * c.m;
+                var bi = alpha < 0.18 ? 0 : alpha < 0.32 ? 1 : alpha < 0.48 ? 2 : 3;
+                var dx = Math.cos(c.a) * HALF, dy = Math.sin(c.a) * HALF;
+                buckets[bi].push(c.x - dx, c.y - dy, c.x + dx, c.y + dy);
+            }
+
+            for (var b = 0; b < 4; b++) {
+                var segs = buckets[b];
+                if (!segs.length) continue;
+                ctx.globalAlpha = ALPHAS[b];
                 ctx.beginPath();
-                ctx.moveTo(c.x - dx, c.y - dy);
-                ctx.lineTo(c.x + dx, c.y + dy);
+                for (var j = 0; j < segs.length; j += 4) {
+                    ctx.moveTo(segs[j], segs[j + 1]);
+                    ctx.lineTo(segs[j + 2], segs[j + 3]);
+                }
                 ctx.stroke();
             }
             ctx.globalAlpha = 1;
@@ -339,15 +367,18 @@
 
         function frame(now) {
             if (!running) return;
-            t += Math.min((now - last) / 1000, 0.05);
-            last = now;
-            draw();
             rafId = requestAnimationFrame(frame);
+            if (now - lastDraw < FRAME_MS) return;
+            t += Math.min((now - last) / 1000, 0.08);
+            last = now;
+            lastDraw = now;
+            draw();
         }
         function start() {
             if (running || reduceMotion || !visible || document.hidden) return;
             running = true;
             last = performance.now();
+            lastDraw = 0;
             rafId = requestAnimationFrame(frame);
         }
         function stop() {
@@ -358,40 +389,44 @@
             }
         }
 
-        function label() {
-            var phase = T < 0.4 ? 'ordered' : T < 0.6 ? 'near the critical point' : 'disordered';
-            tempOut.innerHTML = T.toFixed(2) + ' T<sub>c</sub> &middot; ' + (T < 0.4 ? 'ordered' : T < 0.6 ? 'critical' : 'paramagnetic');
-            tempIn.setAttribute('aria-valuetext', T.toFixed(2) + ' of the critical temperature, ' + phase);
+        function setT(v) { T = Math.max(0, Math.min(1, v)); if (!running) draw(); }
+        function local(e) {
+            if (!heroRect) syncRect();
+            return { x: e.clientX - heroRect.left, y: e.clientY - heroRect.top };
         }
-        function setT(v) { T = Math.max(0, Math.min(1, v)); tempIn.value = Math.round(T * 100); label(); if (!running) draw(); }
-        tempIn.addEventListener('input', function () { setT(+tempIn.value / 100); });
-
-        function local(e) { var r = hero.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-        hero.addEventListener('pointermove', function (e) { mouse = local(e); if (!running) draw(); });
+        hero.addEventListener('pointerenter', syncRect, { passive: true });
+        hero.addEventListener('pointermove', function (e) { mouse = local(e); if (!running) draw(); }, { passive: true });
         hero.addEventListener('pointerleave', function () { mouse = null; });
         hero.addEventListener('pointerdown', function (e) {
             if (e.target.closest('a, button, input, label')) return;
+            syncRect();
             kick(local(e));
         });
         function kick(pt) { pulses.push({ x: pt.x, y: pt.y, t0: t, r: 0 }); if (!running) { t += 0.4; draw(); } }
 
-        addEventListener('resize', function () { build(); if (!running) draw(); }, { passive: true });
+        addEventListener('scroll', function () { heroRect = null; }, { passive: true });
+        addEventListener('resize', function () {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(function () { build(); if (!running) draw(); }, 150);
+        }, { passive: true });
         addEventListener('load', function () { build(); if (!running) draw(); });
-        document.addEventListener('visibilitychange', function () { document.hidden ? stop() : start(); });
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) { stop(); rotCtrl.pause(); } else if (visible) { start(); rotCtrl.resume(); }
+        });
         if (motionQuery.addEventListener) {
             motionQuery.addEventListener('change', function (e) {
                 reduceMotion = e.matches;
-                if (reduceMotion) { stop(); draw(); } else { start(); }
+                if (reduceMotion) { stop(); rotCtrl.pause(); draw(); } else { start(); rotCtrl.resume(); }
             });
         }
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(function (es) {
                 visible = es[es.length - 1].isIntersecting;
-                visible ? start() : stop();
+                if (visible) { start(); rotCtrl.resume(); } else { stop(); rotCtrl.pause(); }
             }, { threshold: 0 }).observe(hero);
         }
 
-        build(); label(); draw(); start();
+        build(); draw(); start();
 
         return {
             setT: setT,
@@ -401,10 +436,14 @@
         };
     })();
 
-    $('#avatar').addEventListener('click', function () {
-        var a = this.getBoundingClientRect(), h = $('#about').getBoundingClientRect();
-        field.kickAt(a.left - h.left + a.width / 2, a.top - h.top + a.height / 2);
-    });
+    var avatarEl = $('#avatar');
+    if (avatarEl) {
+        avatarEl.addEventListener('click', function () {
+            this.classList.toggle('is-flipped');
+            var a = this.getBoundingClientRect(), h = $('#about').getBoundingClientRect();
+            field.kickAt(a.left - h.left + a.width / 2, a.top - h.top + a.height / 2);
+        });
+    }
 
     /* ---------- konami: heat the lattice, then let it cool ---------- */
     (function () {
@@ -515,9 +554,25 @@
             shown = 0;
             (function sweep() { shown = Math.min(W, shown + 4); draw(); if (shown < W) raf = requestAnimationFrame(sweep); })();
         }
-        input.addEventListener('input', update);
-        document.addEventListener('themechange', draw);
-        update();
+        var initialized = false;
+        function initTupper() {
+            if (initialized) return;
+            initialized = true;
+            input.addEventListener('input', update);
+            document.addEventListener('themechange', draw);
+            update();
+        }
+        if ('IntersectionObserver' in window) {
+            var tupperObs = new IntersectionObserver(function (entries) {
+                if (entries.some(function (en) { return en.isIntersecting; })) {
+                    tupperObs.disconnect();
+                    initTupper();
+                }
+            }, { rootMargin: '200px' });
+            tupperObs.observe(canvas);
+        } else {
+            initTupper();
+        }
     })();
 
     /* ---------- live GitHub activity (lazy-loaded + 15-minute sessionStorage cache) ---------- */

@@ -4,25 +4,35 @@ from https://github.com/prathameshnium/Prathamesh_Deshmukh_Academic_Portfolio.
 
 Zero external dependencies (Python standard library only).
 
+Efficiency features:
+- Compares upstream HEAD SHA via `git ls-remote` against `tools/.sync-state`
+  and exits immediately (0 file downloads) when upstream is unchanged.
+- Fetches changed assets concurrently via ThreadPoolExecutor when an update is needed.
+
 Usage:
-    python3 tools/sync_portfolio.py          # Fetch and write latest files
-    python3 tools/sync_portfolio.py --check  # Exit non-zero if local files are out of sync
+    python3 tools/sync_portfolio.py          # Sync only if upstream SHA changed
+    python3 tools/sync_portfolio.py --force  # Force full re-sync regardless of SHA
+    python3 tools/sync_portfolio.py --check  # Exit non-zero if local files differ
 """
 
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
+SYNC_STATE_FILE = ROOT / "tools" / ".sync-state"
 
 UPSTREAM_REPO = "prathameshnium/Prathamesh_Deshmukh_Academic_Portfolio"
 UPSTREAM_BRANCH = "main"
+UPSTREAM_GIT_URL = f"https://github.com/{UPSTREAM_REPO}.git"
 RAW_BASE = f"https://raw.githubusercontent.com/{UPSTREAM_REPO}/{UPSTREAM_BRANCH}/"
 PORTFOLIO_URL = "https://prathameshnium.github.io/Prathamesh_Deshmukh_Academic_Portfolio/"
 ROOT_URL = "https://prathameshnium.github.io/"
@@ -73,6 +83,48 @@ STATIC_ASSETS: list[tuple[str, str]] = [
     ("_assets/js/analytics.js", "assets/portfolio/js/analytics.js"),
 ]
 
+TRANSFORMED_SOURCES = (
+    "_assets/fonts.css",
+    "site.webmanifest",
+    "_assets/js/main.js",
+    "index.html",
+)
+
+
+def get_upstream_sha(timeout: int = 15) -> str:
+    """Return the latest commit SHA of upstream main using a single lightweight git ls-remote."""
+    try:
+        proc = subprocess.run(
+            ["git", "ls-remote", UPSTREAM_GIT_URL, f"refs/heads/{UPSTREAM_BRANCH}"],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=True,
+        )
+        line = proc.stdout.strip().splitlines()[0]
+        sha = line.split()[0]
+        if re.fullmatch(r"[0-9a-f]{40}", sha):
+            return sha
+    except (OSError, subprocess.SubprocessError, IndexError):
+        pass
+
+    # Fallback to GitHub commits API if git is unavailable.
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{UPSTREAM_REPO}/commits/{UPSTREAM_BRANCH}",
+        headers={
+            "Accept": "application/vnd.github.sha",
+            "User-Agent": "prathameshnium.github.io-sync/1.0",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8").strip()
+
+
+def read_local_sha() -> str:
+    if not SYNC_STATE_FILE.is_file():
+        return ""
+    return SYNC_STATE_FILE.read_text(encoding="utf-8").strip()
+
 
 def fetch_bytes(rel_path: str, timeout: int = 20) -> bytes:
     url = RAW_BASE + rel_path
@@ -99,8 +151,6 @@ def transform_webmanifest(text: str) -> str:
 
 def transform_main_js(text: str) -> str:
     """Adapt Academic Portfolio's shared header/footer script for the root origin."""
-    # 1. Point subpage and portfolio-root prefixes to the live Academic Portfolio,
-    #    while keeping home-page section anchors (#about, #skills, #contact) local.
     prefix_block_re = re.compile(
         r"const inPagesDir = window\.location\.pathname\.includes\('/pages/'\);\s*"
         r"const P = inPagesDir \? '' : 'pages/';[^\n]*\n\s*"
@@ -119,7 +169,6 @@ def transform_main_js(text: str) -> str:
     else:
         raise RuntimeError("Could not locate path prefix block in upstream _assets/js/main.js")
 
-    # 2. Keep brand and Home navigation links on the root site (index.html).
     text = text.replace(
         '<a href="${R}index.html" class="site-brand',
         '<a href="index.html" class="site-brand',
@@ -133,7 +182,6 @@ def transform_main_js(text: str) -> str:
         '<a href="index.html" class="block w-full text-left py-2 px-4 rounded-lg bg-accent-orange/10 border border-accent-orange text-accent-orange font-semibold">Home</a>',
     )
 
-    # 3. Add a seamless link to the interactive projects showcase (projects.html) in Projects menus.
     desktop_target = '<a href="${P}computational-works.html" class="${dropdownLink}">Computational Works</a>'
     desktop_addition = (
         '<a href="projects.html" class="${dropdownLink}">Interactive Projects</a>\n'
@@ -150,7 +198,6 @@ def transform_main_js(text: str) -> str:
     if mobile_target in text:
         text = text.replace(mobile_target, mobile_addition, 1)
 
-    # 4. Wire up CSP-safe click-to-copy email buttons ([data-copy-email]) so static HTML stays free of mailto:.
     email_helper = """
     // Click-to-copy email without static mailto: links
     function setupEmailCopyButtons() {
@@ -205,7 +252,6 @@ def transform_json_ld(html: str) -> str:
     data.setdefault("alternateName", ["Prathamesh Deshmukh", "prathameshnium"])
     existing = list(data.get("sameAs", []))
     seen = set(existing)
-    # Normalize scholar/linkedin/authoritative entries without duplicating.
     for url in AUTHORITATIVE_SAME_AS:
         base_key = url.split("&", 1)[0].rstrip("/")
         if not any(e.split("&", 1)[0].rstrip("/") == base_key for e in seen):
@@ -218,7 +264,6 @@ def transform_json_ld(html: str) -> str:
 
 def transform_index_html(html: str) -> str:
     """Adapt Academic Portfolio index.html for root https://prathameshnium.github.io/."""
-    # 1. Preserve root Google Search Console verification tag alongside portfolio verification tags.
     if ROOT_GOOGLE_VERIFICATION not in html:
         html = html.replace(
             '<meta name="google-site-verification"',
@@ -226,7 +271,6 @@ def transform_index_html(html: str) -> str:
             1,
         )
 
-    # 2. Ground-truth guardrail: never imply a completed PhD in title or social metadata.
     html = re.sub(
         r"Physics PhD,\s*Researcher",
         "Physics PhD Scholar, Researcher",
@@ -237,7 +281,6 @@ def transform_index_html(html: str) -> str:
         "Physics PhD Scholar, Scientific Programmer",
     )
 
-    # 3. Canonical, theme-color, OpenGraph, and Twitter metadata pointing to root + synced banner.
     html = html.replace(
         f'<link rel="canonical" href="{PORTFOLIO_URL}">',
         f'<link rel="canonical" href="{ROOT_URL}">',
@@ -267,7 +310,6 @@ def transform_index_html(html: str) -> str:
             1,
         )
 
-    # 4. Point alternate llms.txt discovery links to full canonical portfolio URLs.
     html = html.replace(
         'href="llms.txt"',
         f'href="{PORTFOLIO_URL}llms.txt"',
@@ -277,7 +319,6 @@ def transform_index_html(html: str) -> str:
         f'href="{PORTFOLIO_URL}llms-full.txt"',
     )
 
-    # 5. Ensure CSP allows same-origin + GitHub Pages origin fetches (for llms.txt), banner/icon images, and search form submission.
     html = html.replace(
         "connect-src 'self'",
         "connect-src 'self' https://prathameshnium.github.io",
@@ -294,25 +335,20 @@ def transform_index_html(html: str) -> str:
         1,
     )
 
-    # 6. Rewrite local _assets/ references to synced assets/portfolio/ so local previews and strict CSP work seamlessly.
     html = html.replace('href="_assets/', 'href="assets/portfolio/')
     html = html.replace('src="_assets/', 'src="assets/portfolio/')
 
-    # 7. Rewrite relative pages/... links to the Academic Portfolio's subpages.
     html = re.sub(
         r'(href|action)="pages/([^"]+)"',
         rf'\1="{PORTFOLIO_URL}pages/\2"',
         html,
     )
 
-    # 8. Add a direct CTA button in Programming & Automation to our interactive projects page if helpful,
-    #    keeping the exact Academic Portfolio layout intact.
     html = html.replace(
         f'<a href="{PORTFOLIO_URL}pages/computational-works.html" class="stat-link text-center" aria-label="View all projects">',
         '<a href="projects.html" class="stat-link text-center" aria-label="View interactive projects">',
     )
 
-    # 9. Remove raw mailto: in static HTML (replace with CSP-safe click-to-copy button matching exact visual style).
     mailto_re = re.compile(
         r'<a\s+href="mailto:prathameshnium\[at\]duck\[dot\]com"\s+class="([^"]*)">\s*'
         r'<i([^>]*)></i>\s*'
@@ -328,10 +364,8 @@ def transform_index_html(html: str) -> str:
         html,
     )
 
-    # 10. Normalize JSON-LD metadata and authoritative sameAs identifiers.
     html = transform_json_ld(html)
 
-    # 11. Add a subtle sync notice HTML comment at top of <head> (after <!DOCTYPE html>).
     banner_comment = (
         "<!-- Synced from prathameshnium/Prathamesh_Deshmukh_Academic_Portfolio/index.html "
         "via tools/sync_portfolio.py -->\n"
@@ -342,8 +376,20 @@ def transform_index_html(html: str) -> str:
     return html
 
 
-def sync_all(check_only: bool = False) -> bool:
+def sync_all(check_only: bool = False, force: bool = False) -> bool:
     """Sync all files. Returns True if any file changed (or would change in --check mode)."""
+    upstream_sha = get_upstream_sha()
+    local_sha = read_local_sha()
+
+    if not force and local_sha and local_sha == upstream_sha:
+        print(f"Upstream unchanged ({upstream_sha[:12]}). Skipping downloads.")
+        return False
+
+    # Fetch all required upstream files concurrently to minimize network wall-clock time.
+    all_sources = [src for src, _ in STATIC_ASSETS] + list(TRANSFORMED_SOURCES)
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        fetched = dict(zip(all_sources, pool.map(fetch_bytes, all_sources)))
+
     changed = False
 
     def write_if_changed(rel_dest: str, content: bytes) -> None:
@@ -359,22 +405,26 @@ def sync_all(check_only: bool = False) -> bool:
         dest.write_bytes(content)
         print(f"[UPDATED] {rel_dest}")
 
-    # Binary and verbatim assets
     for src_rel, dest_rel in STATIC_ASSETS:
-        write_if_changed(dest_rel, fetch_bytes(src_rel))
+        write_if_changed(dest_rel, fetched[src_rel])
 
-    # Transformed text assets
-    fonts_css = transform_fonts_css(fetch_bytes("_assets/fonts.css").decode("utf-8"))
+    fonts_css = transform_fonts_css(fetched["_assets/fonts.css"].decode("utf-8"))
     write_if_changed("assets/portfolio/fonts.css", fonts_css.encode("utf-8"))
 
-    manifest = transform_webmanifest(fetch_bytes("site.webmanifest").decode("utf-8"))
+    manifest = transform_webmanifest(fetched["site.webmanifest"].decode("utf-8"))
     write_if_changed("site.webmanifest", manifest.encode("utf-8"))
 
-    main_js = transform_main_js(fetch_bytes("_assets/js/main.js").decode("utf-8"))
+    main_js = transform_main_js(fetched["_assets/js/main.js"].decode("utf-8"))
     write_if_changed("assets/portfolio/js/main.js", main_js.encode("utf-8"))
 
-    index_html = transform_index_html(fetch_bytes("index.html").decode("utf-8"))
+    index_html = transform_index_html(fetched["index.html"].decode("utf-8"))
     write_if_changed("index.html", index_html.encode("utf-8"))
+
+    if not check_only and upstream_sha:
+        state_bytes = (upstream_sha + "\n").encode("utf-8")
+        if not SYNC_STATE_FILE.exists() or SYNC_STATE_FILE.read_bytes() != state_bytes:
+            SYNC_STATE_FILE.write_bytes(state_bytes)
+            print(f"[UPDATED] tools/.sync-state ({upstream_sha[:12]})")
 
     return changed
 
@@ -386,10 +436,15 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Check whether synced files match upstream without writing.",
     )
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Fetch and re-check all upstream files even when the cached commit SHA matches.",
+    )
     args = parser.parse_args(argv)
 
     try:
-        changed = sync_all(check_only=args.check)
+        changed = sync_all(check_only=args.check, force=args.force)
     except urllib.error.URLError as exc:
         print(f"Sync failed (network error): {exc}", file=sys.stderr)
         return 2

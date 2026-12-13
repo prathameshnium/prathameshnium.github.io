@@ -24,14 +24,13 @@ Plain HTML, CSS, and JavaScript with no framework and no build step:
 - `assets/main.js` — Spin-field hero canvas, dropdown navigation, project filters, citation copy tabs, Tupper's formula mini-demo, `Copy Info for AI` (`llms.txt`) button, and lazy-loaded GitHub stats.
 - `robots.txt`, `sitemap.xml`, `llms.txt` — Crawler policy, sitemap, and LLM-readable root index.
 - `tests/test_site.py` — Zero-dependency Python `unittest` verification suite.
-- `.github/workflows/deploy.yml` — Automated sync (every 2 hours via cron, immediately via `repository_dispatch`, or manually via `workflow_dispatch`), test verification, and GitHub Pages deployment workflow.
+- `.github/workflows/deploy.yml` — Low-overhead automated sync (once-daily SHA pre-check cron that skips checkout when unchanged, instant push-triggered `repository_dispatch`, or manual `workflow_dispatch`), test verification, and GitHub Pages deployment workflow.
 
 ## Automatic Sync With `Prathamesh_Deshmukh_Academic_Portfolio`
 
-This repository automatically stays up to date with `Prathamesh_Deshmukh_Academic_Portfolio` in three ways:
+This repository stays up to date with `Prathamesh_Deshmukh_Academic_Portfolio` with minimal GitHub Actions usage:
 
-1. **Scheduled sync:** `.github/workflows/deploy.yml` runs `python3 tools/sync_portfolio.py` every 2 hours and commits + deploys whenever upstream changes.
-2. **Instant push-triggered sync (`repository_dispatch`):** Add a step at the end of `Prathamesh_Deshmukh_Academic_Portfolio/.github/workflows/deploy.yml` (with a PAT stored as secret `ROOT_SITE_DISPATCH_TOKEN` having `contents: write` on `prathameshnium/prathameshnium.github.io`):
+1. **Instant push-triggered sync (`repository_dispatch`, recommended):** Runs only when you actually update `Prathamesh_Deshmukh_Academic_Portfolio`. Add a step at the end of `Prathamesh_Deshmukh_Academic_Portfolio/.github/workflows/deploy.yml` (with a PAT stored as secret `ROOT_SITE_DISPATCH_TOKEN` having `contents: write` on `prathameshnium/prathameshnium.github.io`):
 
    ```yaml
    - name: Trigger root site sync
@@ -43,7 +42,8 @@ This repository automatically stays up to date with `Prathamesh_Deshmukh_Academi
          -d '{"event_type":"sync-portfolio"}'
    ```
 
-3. **Manual sync:** Run `python tools/sync_portfolio.py` locally or click **Run workflow** in the GitHub Actions tab.
+2. **Lightweight daily fallback check:** `.github/workflows/deploy.yml` checks the upstream commit SHA once daily (`cron: "15 3 * * *"`) against `tools/.sync-state` **before** checking out the repo — exiting in ~2 seconds with zero file downloads or deploys when nothing changed. When upstream has a new commit, `tools/sync_portfolio.py` fetches assets in parallel and deploys only if public files changed.
+3. **Manual sync:** Run `python tools/sync_portfolio.py` (or `--force`) locally, or click **Run workflow** in the GitHub Actions tab.
 
 ## Local Preview & Tests
 

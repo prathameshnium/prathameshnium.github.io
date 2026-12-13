@@ -10,10 +10,10 @@ on:
       - "tests/**"
       - ".gitignore"
   schedule:
-    # Automatically sync from Prathamesh_Deshmukh_Academic_Portfolio every 2 hours.
-    - cron: "15 */2 * * *"
+    # Lightweight once-daily fallback check (skips checkout/deploy when upstream SHA is unchanged).
+    - cron: "15 3 * * *"
   repository_dispatch:
-    # Triggered immediately when Prathamesh_Deshmukh_Academic_Portfolio deploys.
+    # Instant push-triggered sync when Prathamesh_Deshmukh_Academic_Portfolio deploys.
     types: [sync-portfolio]
   workflow_dispatch:
 
@@ -34,37 +34,60 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
 
     steps:
+      - name: Quick upstream SHA check (skip checkout if unchanged)
+        id: precheck
+        if: github.event_name == 'schedule'
+        run: |
+          UPSTREAM_SHA=$(git ls-remote https://github.com/prathameshnium/Prathamesh_Deshmukh_Academic_Portfolio.git refs/heads/main | awk '{print $1}')
+          LOCAL_SHA=$(curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/main/tools/.sync-state" 2>/dev/null | tr -d '[:space:]' || true)
+          if [ -n "$UPSTREAM_SHA" ] && [ "$UPSTREAM_SHA" = "$LOCAL_SHA" ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Upstream unchanged ($UPSTREAM_SHA). Skipping checkout, sync, and deploy."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: steps.precheck.outputs.skip != 'true'
         uses: actions/checkout@v6
         with:
           fetch-depth: 1
 
       - name: Sync homepage, logo, banner, and chrome from Academic Portfolio
         id: sync
-        if: github.event_name != 'push'
+        if: steps.precheck.outputs.skip != 'true' && github.event_name != 'push'
         run: |
-          python3 tools/sync_portfolio.py
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python3 tools/sync_portfolio.py --force
           else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            python3 tools/sync_portfolio.py
+          fi
+          if [ -n "$(git status --porcelain -- index.html site.webmanifest favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png android-chrome-192x192.png android-chrome-512x512.png assets/banner.png assets/portfolio)" ]; then
+            echo "site_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "site_changed=false" >> "$GITHUB_OUTPUT"
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "any_changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "any_changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run site verification tests
-        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
+        if: steps.precheck.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || steps.sync.outputs.site_changed == 'true')
         run: python3 -m unittest discover -s tests -v
 
       - name: Commit synced portfolio updates
-        if: github.event_name != 'push' && steps.sync.outputs.changed == 'true'
+        if: steps.precheck.outputs.skip != 'true' && github.event_name != 'push' && steps.sync.outputs.any_changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html site.webmanifest favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png android-chrome-192x192.png android-chrome-512x512.png assets/banner.png assets/portfolio
+          git add index.html site.webmanifest favicon.ico favicon-16x16.png favicon-32x32.png apple-touch-icon.png android-chrome-192x192.png android-chrome-512x512.png assets/banner.png assets/portfolio tools/.sync-state
           git commit -m "Sync homepage, logo, banner, and assets from Academic Portfolio"
           git push
 
       - name: Stage public site files
-        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
+        if: steps.precheck.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || steps.sync.outputs.site_changed == 'true')
         run: |
           rm -rf _site
           mkdir -p _site
@@ -74,7 +97,7 @@ jobs:
           touch _site/.nojekyll
 
       - name: Upload GitHub Pages artifact
-        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
+        if: steps.precheck.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || steps.sync.outputs.site_changed == 'true')
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
@@ -82,19 +105,19 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
-        if: github.event_name != 'schedule' || steps.sync.outputs.changed == 'true'
+        if: steps.precheck.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || steps.sync.outputs.site_changed == 'true')
         continue-on-error: true
         uses: actions/deploy-pages@v5
         with:
           reporting_interval: 2000
 
       - name: Backoff before retry
-        if: (github.event_name != 'schedule' || steps.sync.outputs.changed == 'true') && steps.deployment.outcome == 'failure'
+        if: steps.precheck.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || steps.sync.outputs.site_changed == 'true') && steps.deployment.outcome == 'failure'
         run: sleep 5
 
       - name: Retry deploy to GitHub Pages
         id: deployment_retry
-        if: (github.event_name != 'schedule' || steps.sync.outputs.changed == 'true') && steps.deployment.outcome == 'failure'
+        if: steps.precheck.outputs.skip != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || steps.sync.outputs.site_changed == 'true') && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
         with:
           reporting_interval: 2000

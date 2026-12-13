@@ -284,6 +284,14 @@ class SiteTestCase(unittest.TestCase):
                 f"twitter:image must point to synced 1200x630 banner in {name}",
             )
 
+        # Verify temperature slider removed and 3D flip logo (GitHub -> PD) present.
+        self.assertNotIn('id="temp"', self.projects_text)
+        self.assertNotIn("tempbox", self.projects_text)
+        self.assertNotIn("Spin Lattice Temperature", self.projects_text)
+        img_srcs = {attrs.get("src") for tag, attrs in self.projects_doc.elements if tag == "img"}
+        self.assertIn("https://github.com/prathameshnium.png", img_srcs)
+        self.assertIn("android-chrome-192x192.png", img_srcs)
+
         # No stale ITMS-Hardware URLs.
         self.assertNotIn("ITMS-Hardware", self.projects_text)
 

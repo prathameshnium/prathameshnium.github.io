@@ -190,7 +190,16 @@
         <section class="hero" id="about">
             <canvas id="field" aria-hidden="true"></canvas>
             <div class="wrap hero-inner">
-                <img class="avatar" id="avatar" src="android-chrome-192x192.png" alt="Prathamesh Deshmukh emblem" width="112" height="112" decoding="async" fetchpriority="high" title="Click to send a spin pulse across the lattice">
+                <button class="avatar-flip" id="avatar" type="button" aria-label="Prathamesh Deshmukh logo — hover or click to flip between GitHub and PD emblems">
+                    <span class="avatar-flip-inner">
+                        <span class="avatar-face avatar-face--front">
+                            <img src="https://github.com/prathameshnium.png" alt="Prathamesh Deshmukh GitHub logo" width="112" height="112" decoding="async" fetchpriority="high">
+                        </span>
+                        <span class="avatar-face avatar-face--back">
+                            <img src="android-chrome-192x192.png" alt="Prathamesh Deshmukh PD emblem" width="112" height="112" decoding="async">
+                        </span>
+                    </span>
+                </button>
                 <h1>Prathamesh Keshao Deshmukh</h1>
                 <p class="role">PhD Scholar | Condensed Matter Physics &amp; Scientific Programmer</p>
                 <p class="lede">
@@ -223,12 +232,6 @@
                     <a class="chip" style="--dot:#10b981" href="https://lefttosolve.com/a/prathameshnium" target="_blank" rel="noopener noreferrer">Left to Solve</a>
                     <a class="chip" style="--dot:#94a3b8" href="https://dev.to/prathamesh_phy" target="_blank" rel="noopener noreferrer">dev.to</a>
                     <a class="chip" style="--dot:#ff6600" href="https://news.ycombinator.com/submitted?id=prathameshnium" target="_blank" rel="noopener noreferrer">Hacker News</a>
-                </div>
-
-                <div class="tempbox">
-                    <label for="temp"><span>Spin Lattice Temperature</span><output id="temp-out" for="temp">0.25 T<sub>c</sub> &middot; ordered</output></label>
-                    <input type="range" id="temp" min="0" max="100" value="25" aria-describedby="temp-hint">
-                    <small id="temp-hint">Move the cursor to steer the spins. Click to kick them. Heat them past T<sub>c</sub> to watch the order melt.</small>
                 </div>
             </div>
         </section>
@@ -428,7 +431,7 @@
                         <div class="card-body">
                             <div class="tags"><span class="tag">HTML</span><span class="tag">CSS</span><span class="tag">JavaScript</span></div>
                             <h3>This website</h3>
-                            <p>Plain HTML, CSS and JavaScript. No framework and no build step. Try the temperature slider up top.</p>
+                            <p>Plain HTML, CSS and JavaScript. No framework and no build step. Hover the logo up top or click the background spin field.</p>
                             <div class="links"><a href="https://github.com/prathameshnium/prathameshnium.github.io" target="_blank" rel="noopener noreferrer">GitHub</a></div>
                         </div>
                     </article>
