@@ -560,6 +560,31 @@ main > section + section {
     border-color: #22c55e;
 }
 
+/* ---------- Tentative timeline entry (dashed connector, slow fade) ---------- */
+/* Centre every dot on the 2px line (overrides style.css until CI rebuilds it). */
+.timeline .timeline-dot { left: -1.9375rem; }
+.timeline-tentative { padding-bottom: 2.5rem; }
+.timeline-tentative::before {
+    background-color: transparent;
+    background-image: repeating-linear-gradient(to bottom, rgba(148, 163, 184, 0.75) 0 6px, transparent 6px 12px);
+    bottom: -0.25rem;
+}
+.timeline .timeline-dot-tentative {
+    background-color: #0f172a;
+    border: 2px solid rgba(245, 158, 11, 0.75);
+    box-shadow: 0 0 0 3px #0f172a;
+}
+.timeline-item-tentative .tentative-date { color: #64748b; font-style: italic; }
+.timeline-item-tentative .tentative-title { color: rgba(245, 158, 11, 0.6); }
+.timeline-item-tentative .tentative-place { color: rgba(168, 178, 209, 0.55); }
+/* Whole entry (text, dot, dashed line) breathes slowly in and out.
+   Opacity only, no movement, so it stays on with reduced motion. */
+.timeline-tentative { animation: timeline-breathe 7s ease-in-out infinite alternate; }
+@keyframes timeline-breathe {
+    from { opacity: 1; }
+    to { opacity: 0.3; }
+}
+
 /* ---------- Motion preferences + print ---------- */
 @media (prefers-reduced-motion: reduce) {
     .js-reveal {
